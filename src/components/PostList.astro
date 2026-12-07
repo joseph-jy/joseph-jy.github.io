@@ -1,0 +1,76 @@
+---
+import { formatDate, postUrl, type Post } from '../utils';
+import FormattedDate from './FormattedDate.astro';
+
+interface Props {
+	posts: Post[];
+	/** Group posts under year headings. */
+	byYear?: boolean;
+}
+const { posts, byYear = false } = Astro.props;
+
+const groups: [string, Post[]][] = byYear
+	? Object.entries(Object.groupBy(posts, (p) => formatDate(p.data.pubDate).slice(0, 4)))
+			.map(([y, ps]) => [y, ps ?? []] as [string, Post[]])
+			.sort((a, b) => Number(b[0]) - Number(a[0]))
+	: [['', posts]];
+---
+
+{
+	posts.length === 0 ? (
+		<p class="muted">아직 글이 없습니다.</p>
+	) : (
+		groups.map(([year, items]) => (
+			<section>
+				{year && <h2 class="year">{year}</h2>}
+				<ul class="post-list">
+					{items.map((post) => (
+						<li>
+							<FormattedDate date={post.data.pubDate} />
+							<a href={postUrl(post)}>{post.data.title}</a>
+							{post.data.draft && <span class="badge">draft</span>}
+						</li>
+					))}
+				</ul>
+			</section>
+		))
+	)
+}
+
+<style>
+	.year {
+		font-size: 1rem;
+		color: var(--muted);
+		margin: 2rem 0 0.5rem;
+	}
+	.post-list {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+	}
+	.post-list li {
+		display: flex;
+		gap: 1rem;
+		align-items: baseline;
+		padding: 0.35rem 0;
+	}
+	.post-list time {
+		flex: none;
+		color: var(--muted);
+		font-family: var(--font-mono);
+		font-size: 0.875rem;
+	}
+	.badge {
+		font-size: 0.75rem;
+		color: var(--muted);
+		border: 1px solid var(--border);
+		padding: 0 0.35rem;
+		border-radius: 4px;
+	}
+	@media (max-width: 480px) {
+		.post-list li {
+			flex-direction: column;
+			gap: 0;
+		}
+	}
+</style>
